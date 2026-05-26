@@ -65,6 +65,90 @@ sequenceDiagram
   UI-->>User: Render overview, DREAM metrics, markdown
 ```
 
+## Reviewer Agent DREAM Implementation
+
+The default `ReviewerAgent` is implemented in `src/paper_review_agents/agents.py`.
+It is deterministic and offline: DREAM-style metrics are approximated with
+section detection, lexical retrieval scores, source/citation signals, and
+paper-specific evidence checks.
+
+```mermaid
+flowchart TD
+  Input["PaperQAResult<br/>document + chunks + index"]
+  Sections["Section Detection<br/>abstract, introduction, method,<br/>experiments, related work,<br/>limitations, reproducibility"]
+  Retrieval["Lexical Evidence Search<br/>TF-IDF top-k chunk retrieval"]
+
+  subgraph DREAM["DREAM Assessment Builder"]
+    Static["Static Metrics"]
+    Adaptive["Adaptive Metrics"]
+    Local["Domain-Retrieved DREAM Additions"]
+
+    Static --> WQ["Writing Quality<br/>organization + fluency proxy"]
+    Static --> FACT["Factuality<br/>supported / partial / unverifiable probes"]
+    Static --> CITE["Citation Integrity<br/>citation markers + references"]
+    Static --> AUTH["Domain Authoritativeness<br/>DOI, arXiv, conference, dataset,<br/>GitHub, blog/source signals"]
+
+    Adaptive --> KIC["Key-Information Coverage<br/>problem, method, evaluation,<br/>related work, limits, reproducibility"]
+    Adaptive --> RQ["Reasoning Quality<br/>method-to-claim chain,<br/>evidence, caveats, comparison"]
+
+    Local --> DRE["Domain-Retrieved Evidence<br/>coarse keyphrase match + fine<br/>title/abstract-style alignment"]
+    Local --> RMC["RMC Multi-Agent Coverage<br/>Summary, Readability, Methodology,<br/>Contribution, Final Judgment roles"]
+    Local --> RM["Reflective Memory Readiness<br/>limitations, ablation, robustness,<br/>baseline, reproducibility cues"]
+    Local --> SDR["Standardized Decision Readiness<br/>Summary, Strengths, Weaknesses,<br/>Questions, scores, decision basis"]
+  end
+
+  Scores["Average DREAM Score"]
+  Structural["Structural Review Score<br/>section coverage + chunk count<br/>minus weakness penalties"]
+  Blend["Blended Score<br/>0.65 structural + 0.35 DREAM"]
+  Draft["ReviewDraft<br/>summary, strengths, weaknesses,<br/>questions, preliminary decision,<br/>support claims, DREAM dimensions"]
+
+  Input --> Sections
+  Input --> Retrieval
+  Sections --> DREAM
+  Retrieval --> DREAM
+  DREAM --> Scores
+  Sections --> Structural
+  Scores --> Blend
+  Structural --> Blend
+  Blend --> Draft
+  DREAM --> Draft
+```
+
+```mermaid
+sequenceDiagram
+  participant REV as ReviewerAgent.run
+  participant SEC as _section_hits
+  participant IDX as LexicalIndex.search
+  participant DREAM as _dream_assessment
+  participant DRAFT as ReviewDraft
+
+  REV->>SEC: Count academic section signals
+  REV->>DREAM: Build 10 DreamDimension objects
+  loop Each DREAM dimension
+    DREAM->>IDX: Retrieve supporting chunks for targeted queries
+    IDX-->>DREAM: chunk ids + similarity scores
+    DREAM->>DREAM: Compute score + findings
+  end
+  DREAM-->>REV: metric list
+  REV->>REV: Generate strengths, weaknesses, questions
+  REV->>REV: Blend structural score with average DREAM score
+  REV->>REV: Map score to Reject / Weak Reject / Borderline / Weak Accept / Accept
+  REV->>DRAFT: Return draft + support claims for verification
+```
+
+The ten DREAM dimensions currently emitted in the UI are:
+
+- `Writing Quality`
+- `Key-Information Coverage`
+- `Reasoning Quality`
+- `Factuality`
+- `Citation Integrity`
+- `Domain Authoritativeness`
+- `Domain-Retrieved Evidence`
+- `RMC Multi-Agent Coverage`
+- `Reflective Memory Readiness`
+- `Standardized Decision Readiness`
+
 ## Quick Start
 
 ```powershell
