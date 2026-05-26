@@ -1,0 +1,41 @@
+# Retrieval-Augmented Review Assistants for Scientific Manuscripts
+
+Abstract
+We propose a retrieval-augmented assistant that helps reviewers inspect scientific
+manuscripts. The system parses papers into chunks, builds an index, retrieves
+evidence, and verifies review claims before producing a final recommendation.
+
+Introduction
+Peer review is valuable but time constrained. Reviewers must track claims across
+long documents, assess methods, compare results, and write actionable feedback.
+Our motivation is to reduce evidence-tracing effort while keeping the reviewer in
+control of the final judgment.
+
+Method
+The approach has three stages. First, a document processor extracts text from the
+paper and chunks it by page. Second, a lexical retrieval index stores chunks for
+question answering and evidence lookup. Third, a review agent drafts strengths,
+weaknesses, and author questions. A verification agent then checks each important
+claim against retrieved evidence.
+
+Experiments
+We evaluate the prototype on a small benchmark of synthetic manuscripts and
+measure whether generated review comments can be traced to relevant source
+chunks. The strongest baseline is a reviewer-only agent that writes comments
+without retrieval. Our method improves evidence traceability and reduces
+unsupported claims in the generated reviews.
+
+Related Work
+The system is related to retrieval-augmented generation, document question
+answering, and automated review assistance. Prior work shows that retrieval can
+reduce hallucinated answers when source documents are indexed carefully.
+
+Limitations
+The benchmark is small and does not prove that the assistant improves expert
+review quality. Lexical retrieval can miss paraphrases, and the current
+implementation does not reason about mathematical correctness.
+
+Reproducibility
+The prototype uses deterministic chunking, a lexical TF-IDF index, fixed prompts,
+and a transparent scoring rubric. Code, datasets, and configuration details
+should be released with a larger evaluation.

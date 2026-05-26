@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paper Review Agents</title>
+    <link rel="stylesheet" href="/static/app.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand-lockup">
+        <div class="brand-glyph" aria-hidden="true">P</div>
+        <div>
+          <p class="eyebrow">Paper Review Agents</p>
+          <h1>Review Workspace</h1>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <button class="nav-link" data-view="overview" type="button">Overview</button>
+        <button class="nav-link" data-view="dream" type="button">DREAM</button>
+        <button class="nav-link" data-view="evidence" type="button">Evidence</button>
+        <div class="status" id="serverStatus">Ready</div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="input-panel" aria-labelledby="input-title">
+        <div class="section-heading">
+          <h2 id="input-title">Input</h2>
+          <button class="ghost-button" id="loadSample" type="button" title="Load sample paper">
+            <span aria-hidden="true">+</span>
+            Sample
+          </button>
+        </div>
+
+        <form id="reviewForm">
+          <label class="field">
+            <span>Paper file</span>
+            <input id="paperFile" name="paper_file" type="file" accept=".pdf,.txt,.md,.markdown" />
+          </label>
+
+          <label class="field">
+            <span>Paper text</span>
+            <textarea id="paperText" name="paper_text" spellcheck="false"></textarea>
+          </label>
+
+          <div class="control-grid">
+            <label class="field">
+              <span>Reviewer</span>
+              <select id="reviewer" name="reviewer">
+                <option value="heuristic">Heuristic + DREAM</option>
+                <option value="openreviewer">OpenReviewer</option>
+              </select>
+            </label>
+
+            <label class="field endpoint-field" id="endpointField">
+              <span>Endpoint</span>
+              <input
+                id="openreviewerEndpoint"
+                name="openreviewer_endpoint"
+                placeholder="http://localhost:8000"
+                type="url"
+              />
+            </label>
+          </div>
+
+          <button class="primary-button" id="runReview" type="submit">
+            <span aria-hidden="true">></span>
+            Run Review
+          </button>
+        </form>
+      </section>
+
+      <section class="result-panel" aria-live="polite">
+        <div class="decision-band" id="decisionBand">
+          <div>
+            <p class="eyebrow">Decision</p>
+            <h2 id="decisionValue">No review yet</h2>
+          </div>
+          <div class="confidence">
+            <span id="confidenceValue">0%</span>
+            <small>confidence</small>
+          </div>
+        </div>
+
+        <nav class="tabs" aria-label="Review views">
+          <button class="tab is-active" data-view="overview" type="button">Overview</button>
+          <button class="tab" data-view="dream" type="button">DREAM</button>
+          <button class="tab" data-view="evidence" type="button">Evidence</button>
+          <button class="tab" data-view="markdown" type="button">Markdown</button>
+        </nav>
+
+        <div class="views">
+          <section class="view is-active" id="overviewView">
+            <h3>Summary</h3>
+            <p id="summaryText" class="empty">Run a review to populate the workspace.</p>
+            <div class="review-columns">
+              <div>
+                <h3>Strengths</h3>
+                <ul id="strengthList" class="item-list"></ul>
+              </div>
+              <div>
+                <h3>Weaknesses</h3>
+                <ul id="weaknessList" class="item-list"></ul>
+              </div>
+              <div>
+                <h3>Questions</h3>
+                <ul id="questionList" class="item-list"></ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="view" id="dreamView">
+            <div id="dreamGrid" class="metric-grid"></div>
+          </section>
+
+          <section class="view" id="evidenceView">
+            <div id="evidenceList" class="evidence-list"></div>
+          </section>
+
+          <section class="view" id="markdownView">
+            <pre id="markdownText"></pre>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <template id="metricTemplate">
+      <article class="metric-card">
+        <div class="metric-top">
+          <h3></h3>
+          <span></span>
+        </div>
+        <div class="meter"><i></i></div>
+        <p class="evidence"></p>
+        <ul></ul>
+      </article>
+    </template>
+
+    <template id="evidenceTemplate">
+      <article class="evidence-row">
+        <div class="support-dot"></div>
+        <div>
+          <h3></h3>
+          <p></p>
+          <small></small>
+        </div>
+      </article>
+    </template>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
