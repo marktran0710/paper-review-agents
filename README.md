@@ -149,6 +149,108 @@ The ten DREAM dimensions currently emitted in the UI are:
 - `Reflective Memory Readiness`
 - `Standardized Decision Readiness`
 
+### Reviewer Agent Data Contract
+
+`ReviewerAgent.run(paper, lexical_index)` returns a `ReviewDraft`. The draft is
+the handoff object consumed by the `VerificationAgent`.
+
+```mermaid
+classDiagram
+  class ReviewDraft {
+    summary: str
+    strengths: list[str]
+    weaknesses: list[str]
+    questions: list[str]
+    preliminary_decision: str
+    confidence: float
+    support_claims: list[str]
+    dream_assessment: list[DreamDimension]
+  }
+
+  class DreamDimension {
+    name: str
+    score: float
+    findings: list[str]
+    evidence_chunk_ids: list[str]
+  }
+
+  ReviewDraft "1" --> "*" DreamDimension
+```
+
+The important design choice is that DREAM does not replace the ordinary review.
+It becomes structured evidence inside the review draft:
+
+- `summary` explains the paper and reports the blended structural/DREAM score.
+- `strengths`, `weaknesses`, and `questions` are generated from section hits and
+  DREAM dimension thresholds.
+- `preliminary_decision` is produced before verification.
+- `support_claims` selects review claims that must be checked by the
+  `VerificationAgent`.
+- `dream_assessment` carries the metric cards rendered in the UI.
+
+### DREAM Dimension Mapping
+
+| Dimension | Function | Main Signals | Evidence Source |
+|---|---|---|---|
+| `Writing Quality` | `_writing_quality_dimension` | Expected section order, paragraph count, organization/fluency proxy | Query: `abstract introduction method experiments` |
+| `Key-Information Coverage` | `_key_information_coverage_dimension` | Problem, method, evaluation, related work, limitations, reproducibility, freshness | Multiple topic queries over the lexical index |
+| `Reasoning Quality` | `_reasoning_quality_dimension` | Method-to-claim chain, empirical validation, caveats, comparison against prior work | Method/results/limitations retrieval probes |
+| `Factuality` | `_factuality_dimension` | Supported, partial, or unverifiable core review areas | Best chunk scores for problem/method/evaluation/limitations queries |
+| `Citation Integrity` | `_citation_integrity_dimension` | Citation markers, `References`/`Bibliography`, URL/attribution signals | Reference/citation retrieval probes |
+| `Domain Authoritativeness` | `_domain_authoritativeness_dimension` | DOI, arXiv, conference, journal, university, dataset, GitHub, blog/social source signals | Source-domain retrieval probes |
+| `Domain-Retrieved Evidence` | `_domain_retrieved_evidence_dimension` | Coarse topic/domain hits plus fine title/abstract-style alignment | Two-stage retrieval proxy over topic and abstract/method queries |
+| `RMC Multi-Agent Coverage` | `_rmc_multi_agent_dimension` | Summary, Readability, Methodology, Contribution, Final Judgment role coverage | Role-specific retrieval probes |
+| `Reflective Memory Readiness` | `_reflective_memory_readiness_dimension` | Limitation, ablation, robustness, failure, bias, baseline, control, reproducibility cues | Memory-cue retrieval probes |
+| `Standardized Decision Readiness` | `_standardized_decision_readiness_dimension` | Summary, strengths, weaknesses, questions, numeric score basis, decision basis | Standardized-review-field retrieval probes |
+
+### Scoring And Decision Rules
+
+The reviewer computes two scores:
+
+```text
+structural_score = section coverage + chunk-count signal - weakness penalties
+dream_score = average(score for each DreamDimension)
+blended_score = (0.65 * structural_score) + (0.35 * dream_score)
+```
+
+The blended score maps to a preliminary decision:
+
+| Score Range | Decision |
+|---|---|
+| `>= 0.78` | `Accept` |
+| `>= 0.62` | `Weak Accept` |
+| `>= 0.48` | `Borderline` |
+| `>= 0.34` | `Weak Reject` |
+| `< 0.34` | `Reject` |
+
+Confidence is intentionally conservative. It is based on distance from the
+borderline region, then verification can lower it when unsupported claims are
+found.
+
+### DREAM To Verification Handoff
+
+```mermaid
+flowchart LR
+  Draft["ReviewDraft"]
+  Strengths["strengths[:4]"]
+  Weaknesses["weaknesses[:4]"]
+  Findings["paper-specific DREAM findings"]
+  Claims["support_claims"]
+  Search["LexicalIndex.search<br/>top 3 chunks"]
+  Support["supported if best score >= 0.08"]
+  Downgrade["downgrade decision<br/>when 2+ claims unsupported"]
+
+  Draft --> Strengths --> Claims
+  Draft --> Weaknesses --> Claims
+  Draft --> Findings --> Claims
+  Claims --> Search --> Support --> Downgrade
+```
+
+The verifier does not blindly trust the review draft. It retrieves evidence for
+each tracked claim, stores supporting chunk ids, marks unsupported claims, and
+downgrades the preliminary decision if the draft overstates what the paper
+supports.
+
 ## Quick Start
 
 ```powershell
