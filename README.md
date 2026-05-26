@@ -251,6 +251,36 @@ each tracked claim, stores supporting chunk ids, marks unsupported claims, and
 downgrades the preliminary decision if the draft overstates what the paper
 supports.
 
+### Technical Basis and Citations
+
+The implementation is not a verbatim reproduction of any paper. It is an
+offline, dependency-light engineering approximation of ideas from the following
+sources:
+
+| Implemented Area | Source Basis | How It Is Used Here |
+|---|---|---|
+| DREAM agentic evaluation framing | Ben Avraham et al., 2026, **DREAM: Deep Research Evaluation with Agentic Metrics**. The paper introduces capability parity, query-agnostic metrics, adaptive metrics, grounded verification, temporally aware coverage, and reasoning probes. | This project approximates those ideas with deterministic local signals: `Writing Quality`, `Key-Information Coverage`, `Reasoning Quality`, `Factuality`, `Citation Integrity`, and `Domain Authoritativeness`. |
+| Domain-retrieved evidence and multi-agent review workflow | Local course paper: `D:/hautran/NCU Courses/Agentic AI/875_DREAM_Domain_Retrieved_Evi(1).pdf`, **DREAM: Domain-Retrieved Evidence and Multi-Agent Reasoning for Structured Paper Evaluation**. The paper describes keyphrase extraction, two-stage retrieval, RAG, Summary/Readability/Methodology/Contribution agents, Final Judgment aggregation, reflective memory, and SEA-style standardization. | This project implements proxy dimensions: `Domain-Retrieved Evidence`, `RMC Multi-Agent Coverage`, `Reflective Memory Readiness`, and `Standardized Decision Readiness`. |
+| OpenReviewer backend | Idahl and Ahmadi, 2025, **OpenReviewer: A Specialized Large Language Model for Generating Critical Scientific Paper Reviews**, plus the `maxidl/openreviewer` repository and `maxidl/Llama-OpenReviewer-8B` model card. | This project exposes an optional `--reviewer openreviewer` adapter that can call an OpenAI-compatible server or local Transformers backend for `maxidl/Llama-OpenReviewer-8B`. |
+| Evidence tracing and verification | Inspired by DREAM's grounded verification principle and the local DREAM paper's emphasis on RAG-supported review traceability. | This project retrieves top chunks from the lexical index for each tracked claim and downgrades decisions when multiple claims are unsupported. |
+
+Formula note: the exact weights in this repository are local implementation
+choices, not paper-reported formulas:
+
+```text
+blended_score = (0.65 * structural_score) + (0.35 * average_dream_score)
+verification_support_threshold = 0.08 lexical similarity
+downgrade_rule = downgrade preliminary decision when 2+ tracked claims are unsupported
+```
+
+References:
+
+- Elad Ben Avraham et al. 2026. [DREAM: Deep Research Evaluation with Agentic Metrics](https://arxiv.org/abs/2602.18940). arXiv:2602.18940.
+- Anonymous ACL submission. `875_DREAM_Domain_Retrieved_Evi(1).pdf`. **DREAM: Domain-Retrieved Evidence and Multi-Agent Reasoning for Structured Paper Evaluation**. Local file supplied for this project.
+- Maximilian Idahl and Zahra Ahmadi. 2025. [OpenReviewer: A Specialized Large Language Model for Generating Critical Scientific Paper Reviews](https://aclanthology.org/2025.naacl-demo.44/). NAACL System Demonstrations.
+- `maxidl/openreviewer` GitHub repository: [https://github.com/maxidl/openreviewer](https://github.com/maxidl/openreviewer).
+- `maxidl/Llama-OpenReviewer-8B` model card: [https://huggingface.co/maxidl/Llama-OpenReviewer-8B](https://huggingface.co/maxidl/Llama-OpenReviewer-8B).
+
 ## Quick Start
 
 ```powershell
