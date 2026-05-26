@@ -1,19 +1,69 @@
 # Paper Review Agents
 
-From-scratch implementation of the flow:
+From-scratch implementation of a multi-agent academic paper review workflow.
 
 ```mermaid
-flowchart TD
-  A["Academic Paper PDF<br/>Input document"]
-  B["PaperQA Agent<br/>Parse + chunk + index"]
-  C["Reviewer Agent<br/>Generate initial review<br/>Strengths / weaknesses<br/>Preliminary decision"]
-  D["Verification Agent<br/>Verify initial review<br/>Trace evidence"]
-  E["Final Output<br/>Review decision"]
+flowchart LR
+  subgraph Entry["Entry Points"]
+    UI["Web UI<br/>Paste or upload paper"]
+    CLI["CLI<br/>paper-review"]
+  end
 
-  A --> B --> C --> D --> E
+  subgraph Intake["PaperQA Agent"]
+    Doc["Document Reader<br/>PDF / TXT / Markdown"]
+    Chunk["Chunker<br/>page-aware chunks"]
+    Index["Lexical Evidence Index<br/>TF-IDF retrieval"]
+  end
+
+  subgraph Review["Reviewer Layer"]
+    Heuristic["Heuristic Reviewer<br/>offline default"]
+    OpenReviewer["OpenReviewer Adapter<br/>maxidl/Llama-OpenReviewer-8B"]
+    DREAM["DREAM Assessment<br/>agentic metrics + domain-retrieved framework"]
+  end
+
+  subgraph Verify["Verification Agent"]
+    Claims["Tracked Claims"]
+    Evidence["Evidence Retrieval<br/>chunk ids + support score"]
+    Adjust["Decision Adjustment"]
+  end
+
+  Output["Final Output<br/>decision, confidence, strengths,<br/>weaknesses, questions, evidence trace"]
+
+  UI --> Doc
+  CLI --> Doc
+  Doc --> Chunk --> Index
+  Index --> Heuristic
+  Index --> OpenReviewer
+  Heuristic --> DREAM
+  OpenReviewer --> DREAM
+  DREAM --> Claims --> Evidence --> Adjust --> Output
+  Index --> Evidence
 ```
 
 This starter is intentionally local and dependency-light. It can review `.txt` and `.md` files immediately. PDF extraction is supported when `pypdf` is installed.
+
+## Runtime Sequence
+
+```mermaid
+sequenceDiagram
+  participant User
+  participant UI as Web UI / CLI
+  participant PQA as PaperQA Agent
+  participant REV as Reviewer Agent
+  participant DREAM as DREAM Metrics
+  participant VER as Verification Agent
+
+  User->>UI: Submit paper
+  UI->>PQA: Read, parse, chunk
+  PQA->>PQA: Build lexical index
+  PQA->>REV: Paper text + evidence index
+  REV->>DREAM: Score writing, coverage, reasoning, factuality, citations, domain evidence
+  DREAM-->>REV: Metric dimensions + findings
+  REV->>VER: Draft review + tracked claims
+  VER->>PQA: Retrieve supporting chunks
+  VER-->>UI: Final decision + evidence trace
+  UI-->>User: Render overview, DREAM metrics, markdown
+```
 
 ## Quick Start
 
